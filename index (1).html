@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b12">
+<title>Meu Player</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0b12;--bg2:#1b1b2b;--txt:#f4f3fa;--mut:#9a98b0;--glass:rgba(255,255,255,.07);--bord:rgba(255,255,255,.14);--acc:#8b5cf6;--acc2:#38bdf8}
+[data-tema=claro]{--bg:#f3f1fa;--bg2:#dcd6f2;--txt:#1b1730;--mut:#6b6788;--glass:rgba(255,255,255,.6);--bord:rgba(80,60,160,.18);--acc:#6d3df0;--acc2:#0ea5e9}
+[data-tema=roxo]{--bg:#150a2e;--bg2:#3a1a80;--txt:#f6f0ff;--mut:#bfa9ee;--glass:rgba(190,150,255,.12);--bord:rgba(210,180,255,.28)}
+@property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'Instrument Sans',system-ui,sans-serif;color:var(--txt);background:radial-gradient(120% 80% at 20% 0%,var(--bg2),var(--bg) 60%);overflow:hidden}
+h1,h2,h3{font-family:'Bricolage Grotesque',sans-serif;letter-spacing:-.02em}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+.tela{position:fixed;inset:0;padding:env(safe-area-inset-top) 20px env(safe-area-inset-bottom);display:flex;flex-direction:column;opacity:0;visibility:hidden;transform:scale(.97);transition:.5s}
+.tela.on{opacity:1;visibility:visible;transform:none}
+#intro{align-items:center;justify-content:center}
+#intro h1{font-size:clamp(3rem,16vw,6rem);font-weight:800}
+#intro h1 span{display:inline-block;opacity:0;transform:translateY(30px) rotate(5deg);animation:letra .7s forwards}
+@keyframes letra{to{opacity:1;transform:none}}
+#intro p{margin-top:12px;color:var(--mut)}
+.vidro{position:relative;background:var(--glass);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border-radius:var(--r,26px);border:1px solid var(--bord)}
+.vidro::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1.5px;background:conic-gradient(from var(--ang),transparent 0 70%,var(--acc2) 85%,var(--acc) 95%,transparent);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:gira 6s linear infinite;pointer-events:none}
+@keyframes gira{to{--ang:360deg}}
+.topo{display:flex;justify-content:space-between;align-items:center;padding:18px 0;gap:8px}
+.temas button{width:28px;height:28px;border-radius:50%;border:2px solid var(--mut);margin-left:8px}
+.disco{width:var(--d,190px);aspect-ratio:1;border-radius:50%;margin:0 auto;flex:none;display:grid;place-items:center;background:repeating-radial-gradient(#111 0 2px,#262626 3px 4px);box-shadow:0 20px 60px -10px var(--acc);animation:roda 8s linear infinite;animation-play-state:paused}
+.disco img{width:58%;aspect-ratio:1;border-radius:50%;object-fit:cover;background:var(--acc);color:transparent}
+.tocando .disco{animation-play-state:running}
+@keyframes roda{to{transform:rotate(360deg)}}
+.app{display:flex;justify-content:space-between;align-items:center;width:100%;padding:20px 22px;margin-top:14px;text-align:left;font-weight:600}
+.app small{color:var(--mut)}
+#irSpotify{background:linear-gradient(120deg,#1db954cc,#1db95455)}
+.ondas{display:none;gap:3px;height:18px;align-items:flex-end}
+.ondas i{width:4px;background:currentColor;border-radius:2px;animation:onda .8s ease-in-out infinite alternate}
+.ondas i:nth-child(2){animation-delay:.3s}.ondas i:nth-child(3){animation-delay:.55s}
+@keyframes onda{from{height:4px}to{height:18px}}
+.tocando .ondas{display:flex}
+.rola{overflow-y:auto;flex:1;scrollbar-width:none;padding:2px 2px 30px}
+.painel{padding:24px 18px;text-align:center}
+.painel p{color:var(--mut);margin-top:4px}
+#barra{height:5px;background:var(--bord);border-radius:9px;margin:16px 0;overflow:hidden}
+#barra b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width 1s linear}
+.ctl{display:flex;justify-content:center;align-items:center;gap:30px;font-size:26px}
+#play{width:68px;height:68px;border-radius:50%;background:var(--acc);color:#fff}
+.grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pl{padding:10px;text-align:left;--r:20px;min-width:0;overflow-wrap:anywhere}
+.pl img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;display:block;margin-bottom:8px}
+.pl.sel{background:var(--acc);color:#fff}
+#aviso{position:fixed;left:20px;right:20px;bottom:20px;padding:14px;border-radius:16px;background:var(--acc);color:#fff;display:none;z-index:9}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+</style>
+</head>
+<body data-tema="escuro">
+<section id="intro" class="tela on"><h1 id="oi"></h1><p>Bora ouvir alguma coisa?</p></section>
+<section id="players" class="tela">
+  <div class="topo"><h2>Players</h2><div class="temas"><button data-t="claro" style="background:#fff" aria-label="Tema claro"></button><button data-t="escuro" style="background:#000" aria-label="Tema escuro"></button><button data-t="roxo" style="background:#7c3aed" aria-label="Tema roxo"></button></div></div>
+  <div class="rola">
+    <div class="disco"><img class="capa" alt=""></div>
+    <button class="app vidro" data-breve>YouTube Music <small>em breve</small></button>
+    <button class="app vidro" id="irSpotify">Spotify <span class="ondas"><i></i><i></i><i></i></span></button>
+    <button class="app vidro" data-breve>YouTube <small>em breve</small></button>
+  </div>
+</section>
+<section id="spotify" class="tela">
+  <div class="topo"><button id="voltar">‹ Players</button><small id="onde"></small></div>
+  <div class="rola">
+    <div class="painel vidro">
+      <div class="disco" style="--d:240px"><img class="capa" alt=""></div>
+      <h2 id="musica" style="margin-top:20px">Nada tocando</h2><p id="artista">Escolha uma playlist</p>
+      <div id="barra"><b></b></div>
+      <div class="ctl"><button id="ant" aria-label="Anterior">⏮&#xFE0E;</button><button id="play" aria-label="Tocar ou pausar">▶&#xFE0E;</button><button id="prox" aria-label="Próxima">⏭&#xFE0E;</button></div>
+    </div>
+    <h3 style="margin:24px 0 12px">Suas playlists</h3><div class="grade" id="lista"></div>
+  </div>
+</section>
+<div id="aviso" role="status"></div>
+<script>
+const ID='b7bb664ef84047a59fd5a7975c6f8c79', URI=location.origin+location.pathname;
+const PUBLICADO=location.hostname.endsWith('github.io');
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const guarda={};
+const ler=k=>{try{return localStorage.getItem(k)||guarda[k]}catch(e){return guarda[k]}};
+const salvar=(k,v)=>{guarda[k]=v;try{localStorage.setItem(k,v)}catch(e){}};
+const ver=id=>$$('.tela').forEach(t=>t.classList.toggle('on',t.id===id));
+function aviso(m){const a=$('#aviso');a.textContent=m;a.style.display='block';setTimeout(()=>a.style.display='none',4000)}
+[...'Oi, Paulo'].forEach((c,i)=>{const s=document.createElement('span');s.textContent=c===' '?'\u00a0':c;s.style.animationDelay=i*.09+'s';$('#oi').append(s)});
+let capaAtual='',estado=null;
+function tema(t){document.body.dataset.tema=t;salvar('tema',t);document.body.removeAttribute('style');pintar()}
+function pintar(){
+  if(document.body.dataset.tema!=='roxo'||!capaAtual)return;
+  const img=new Image();img.crossOrigin='anonymous';
+  img.onload=()=>{try{const c=document.createElement('canvas').getContext('2d');c.drawImage(img,0,0,1,1);const [r,g,b]=c.getImageData(0,0,1,1).data;const s=document.body.style;s.setProperty('--acc',`rgb(${r},${g},${b})`);s.setProperty('--bg2',`rgb(${r*.5|0},${g*.4|0},${b*.6|0})`)}catch(e){}};
+  img.src=capaAtual;
+}
+$$('[data-t]').forEach(b=>b.onclick=()=>tema(b.dataset.t));
+$$('[data-breve]').forEach(b=>b.onclick=()=>aviso('Em breve no futuro'));
+async function entrar(){
+  const v=[...crypto.getRandomValues(new Uint8Array(48))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  salvar('verif',v);
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));
+  const ch=btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:ID,response_type:'code',redirect_uri:URI,code_challenge_method:'S256',code_challenge:ch,scope:'user-read-playback-state user-modify-playback-state playlist-read-private'});
+}
+async function token(dados){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:ID,...dados})});
+  const j=await r.json();
+  if(!r.ok){salvar('refresh','');return aviso('Entre de novo no Spotify')}
+  salvar('access',j.access_token);salvar('vence',Date.now()+(j.expires_in-60)*1000);
+  if(j.refresh_token)salvar('refresh',j.refresh_token);
+}
+async function api(caminho,method='GET',body){
+  if(!ler('refresh'))return;
+  if(Date.now()>+ler('vence'))await token({grant_type:'refresh_token',refresh_token:ler('refresh')});
+  return fetch('https://api.spotify.com/v1'+caminho,{method,headers:{Authorization:'Bearer '+ler('access')},body:body&&JSON.stringify(body)});
+}
+async function comando(caminho,method,body){
+  if(!ler('refresh'))return aviso('Isso funciona depois de publicar e entrar no Spotify');
+  let r=await api(caminho,method,body);
+  if(r&&r.status===404){
+    const d=(await (await api('/me/player/devices')).json()).devices;
+    const a=d.find(x=>x.type==='Smartphone')||d[0];
+    if(!a)return aviso('Abra o Spotify no celular uma vez e tente de novo');
+    r=await api(caminho+'?device_id='+a.id,method,body);
+  }
+  if(r&&!r.ok)aviso('O Spotify recusou o comando ('+r.status+')');
+  setTimeout(atualizar,700);
+}
+async function atualizar(){
+  const r=await api('/me/player');
+  if(!r||!r.ok)return;
+  estado=r.status===204?null:await r.json();
+  const m=estado&&estado.item, toca=!!(estado&&estado.is_playing);
+  document.body.classList.toggle('tocando',toca);
+  $('#play').textContent=toca?'⏸\uFE0E':'▶\uFE0E';
+  if(!m)return;
+  $('#musica').textContent=m.name;
+  $('#artista').textContent=(m.artists||[]).map(a=>a.name).join(', ');
+  $('#onde').textContent='Tocando em '+estado.device.name;
+  $('#barra b').style.width=estado.progress_ms/m.duration_ms*100+'%';
+  const capa=((m.album||m).images||[])[0];
+  if(capa&&capa.url!==capaAtual){capaAtual=capa.url;$$('.capa').forEach(i=>i.src=capaAtual);pintar()}
+}
+async function playlists(){
+  const r=await api('/me/playlists?limit=50');
+  if(!r)return;
+  if(!r.ok)return aviso('Não consegui carregar as playlists');
+  $('#lista').replaceChildren(...(await r.json()).items.filter(Boolean).map(p=>{
+    const b=document.createElement('button'),i=new Image();b.className='pl vidro';
+    if(p.images&&p.images[0])i.src=p.images[0].url;i.alt='';
+    b.append(i,p.name);
+    b.onclick=()=>{$$('.pl').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');comando('/me/player/play','PUT',{context_uri:p.uri})};
+    return b;
+  }));
+}
+$('#irSpotify').onclick=()=>{if(!ler('refresh')&&PUBLICADO)return entrar();ver('spotify');playlists()};
+$('#voltar').onclick=()=>ver('players');
+$('#play').onclick=()=>comando(estado&&estado.is_playing?'/me/player/pause':'/me/player/play','PUT');
+$('#ant').onclick=()=>comando('/me/player/previous','POST');
+$('#prox').onclick=()=>comando('/me/player/next','POST');
+(async()=>{
+  tema(ler('tema')||'escuro');
+  setTimeout(()=>ver('players'),2600);
+  const code=new URLSearchParams(location.search).get('code');
+  if(code){history.replaceState(null,'',URI);await token({grant_type:'authorization_code',code,redirect_uri:URI,code_verifier:ler('verif')})}
+  atualizar();setInterval(atualizar,4000);
+})();
+</script>
+</body>
+</html>
